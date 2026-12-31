@@ -2870,6 +2870,7 @@ span.pri { cursor: default; }
         folded: {},
         waterGoal: 2,
         weightGoal: 0,
+        widgetFile: 'planner-widget',
         lastBackup: ''
       },
       tasks: [],
@@ -2888,6 +2889,12 @@ span.pri { cursor: default; }
       meals: {},
       groceries: []
     };
+  }
+
+  // The widget file name chosen in Settings, without unsafe characters. Always ends in .json.
+  function widgetFileName() {
+    const clean = String(state.settings.widgetFile || '').trim().replace(/\.json$/i, '').replace(/[^\w\- ]+/g, '').trim();
+    return `${clean || 'planner-widget'}.json`;
   }
 
   function merge(data) {
@@ -3970,8 +3977,12 @@ span.pri { cursor: default; }
           <p class="small muted" style="margin-top: 10px">Last backup: ${s.lastBackup ? new Date(s.lastBackup).toLocaleString() : 'never'} · data size: ${fmt(bytes / 1024, 0)} KB (browsers allow about 5,000 KB)</p>`, { cls: 's6' })}
         ${card('', 'iphone widgets', `
           <p>The Scriptable widgets read a small file with your planner data. Save it again whenever you want the widgets to catch up.</p>
-          <div class="add" style="margin-top: 14px"><button class="btn green" data-act="widgetData">⇩ save for widgets</button></div>
-          <p class="small muted" style="margin-top: 10px">On iPhone: tap the button, then Save to Files → iCloud Drive → Scriptable → Save (replace the old file).</p>`, { cls: 's6' })}
+          <div class="add" style="margin-top: 14px; align-items: flex-end">
+            <label class="field">file name<input value="${esc(widgetFileName().replace(/\.json$/, ''))}" data-change="setting" data-key="widgetFile" maxlength="40" placeholder="planner-widget"></label>
+            <span class="muted" style="padding-bottom: 8px">.json</span>
+            <button class="btn green" data-act="widgetData">⇩ save for widgets</button>
+          </div>
+          <p class="small muted" style="margin-top: 10px">On iPhone: tap the button, then Save to Files → iCloud Drive → Scriptable → Save (replace the old file). In Scriptable, open "Planner Common" and set DATA_FILE to <b>${esc(widgetFileName())}</b>.</p>`, { cls: 's6' })}
         ${card('', 'about you', `
           <div class="add" style="gap: 18px">
             <label class="field">your name<input value="${esc(s.name)}" data-change="setting" data-key="name" maxlength="40"></label>
@@ -4479,7 +4490,7 @@ span.pri { cursor: default; }
         savings: state.savings.map((g) => ({ name: g.name, target: num(g.target), saved: goalSaved(g) }))
       };
       const json = JSON.stringify(data);
-      const name = 'planner-widget.json';
+      const name = widgetFileName();
       const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       if (mobile && typeof File === 'function' && navigator.canShare) {
         const file = new File([json], name, { type: 'application/json' });
